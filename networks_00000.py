@@ -29,44 +29,36 @@ def loss_fnc(predictions, targets):
 class MLP(nn.Module):
     def __init__(self, conf):
         """
-        Multi-Layer Perceptron (MLP) model for the Othello game.
+        Optimized Multi-Layer Perceptron (MLP) model for the Othello game.
 
         Parameters:
         - conf (dict): Configuration dictionary containing model parameters.
         """
+        super(MLP, self).__init__()
         
-        super(MLP, self).__init__()  
-        
-        self.board_size=conf["board_size"]
-        self.path_save=conf["path_save"]+"_MLP/"
-        self.earlyStopping=conf["earlyStopping"]
-        self.len_inpout_seq=conf["len_inpout_seq"]
+        self.board_size = conf["board_size"]
+        self.path_save = conf["path_save"] + "_MLP/"
+        self.earlyStopping = conf["earlyStopping"]
+        self.len_inpout_seq = conf["len_inpout_seq"]
 
         # Define the layers of the MLP
-        self.lin1 = nn.Linear(self.board_size*self.board_size, 128)
-        self.lin2 = nn.Linear(128, 128)
-        self.lin3 = nn.Linear(128, self.board_size*self.board_size)
-        self.dropout = nn.Dropout(p=0.1)
-        
-    def forward(self, seq):
-        """
-        Forward pass of the MLP.
+        self.lin1 = nn.Linear(self.board_size * self.board_size, 256)  # Increased neurons
+        self.bn1 = nn.BatchNorm1d(256)  # Batch normalization
 
-        Parameters:
-        - seq (torch.Tensor): A state of board as Input.
+        self.lin2 = nn.Linear(256, 128)  # New intermediate layer
+        self.bn2 = nn.BatchNorm1d(128)
 
-        Returns:
-        - torch.Tensor: Output probabilities after applying softmax.
-        """
-        seq=np.squeeze(seq)
-        if len(seq.shape)>2:
-            seq=torch.flatten(seq, start_dim=1)
-        else:
-            seq=torch.flatten(seq, start_dim=0)
-        x = self.lin1(seq)
-        x = self.lin2(x)
-        outp = self.lin3(x)
-        return F.softmax(outp, dim=-1)
+        self.lin3 = nn.Linear(128, 64)  # Final layer mapping back to board size
+        self.dropout = nn.Dropout(p=0.2)  # Increased dropout
+
+        self.activation = nn.LeakyReLU()  # Switched to LeakyReLU
+
+    def forward(self, x):
+        x = x.view(-1, self.board_size * self.board_size)  # Flatten the board
+        x = self.dropout(self.activation(self.bn1(self.lin1(x))))
+        x = self.dropout(self.activation(self.bn2(self.lin2(x))))
+        x = self.lin3(x)  # Output logits
+        return x
     
     def train_all(self, train, dev, num_epoch, device, optimizer):
         if not os.path.exists(f"{self.path_save}"):
@@ -162,63 +154,54 @@ class MLP(nn.Module):
 class LSTMs(nn.Module):
     def __init__(self, conf):
         """
-        Long Short-Term Memory (LSTM) model for the Othello game.
+        Optimized Long Short-Term Memory (LSTM) model for the Othello game.
 
         Parameters:
         - conf (dict): Configuration dictionary containing model parameters.
         """
         super(LSTMs, self).__init__()
         
-        self.board_size=conf["board_size"]
-        self.path_save=conf["path_save"]+"_LSTM/"
-        self.earlyStopping=conf["earlyStopping"]
-        self.len_inpout_seq=conf["len_inpout_seq"]
+        self.board_size = conf["board_size"]
+        self.path_save = conf["path_save"] + "_LSTM/"
+        self.earlyStopping = conf["earlyStopping"]
+        self.len_inpout_seq = conf["len_inpout_seq"]
+        
+        # Configurable hidden dimension and number of layers
         self.hidden_dim = conf["LSTM_conf"]["hidden_dim"]
+        self.num_layers = 2  # Increase depth to better capture sequence patterns
+        
+        # Define the LSTM
+        self.lstm = nn.LSTM(
+            input_size=self.board_size * self.board_size,
+            hidden_size=self.hidden_dim,
+            num_layers=self.num_layers,
+            dropout=0.2,  # Dropout between layers
+            batch_first=True
+        )
+        
+        # Fully connected layer mapping hidden state to output
+        self.hidden2output = nn.Linear(self.hidden_dim, self.board_size * self.board_size)
+        
+        self.dropout = nn.Dropout(p=0.2)  # Additional dropout for regularization
+        
+    def forward(self, x):
+        # x shape: (batch_size, seq_len, board_size, board_size)
+        batch_size, seq_len, board_size, _ = x.shape
+        
+        # Flatten the board dimensions (board_size x board_size)
+        x = x.view(batch_size, seq_len, board_size * board_size)
+        
+        # Initialize hidden and cell states
+        h_0 = torch.zeros(self.num_layers, batch_size, self.hidden_dim).to(x.device)  # Initial hidden state
+        c_0 = torch.zeros(self.num_layers, batch_size, self.hidden_dim).to(x.device)  # Initial cell state
+        
+        # LSTM forward pass
+        output, (h_n, c_n) = self.lstm(x, (h_0, c_0))
+        
+        # Use the output sequence's final timestep for prediction
+        x = self.hidden2output(output[:, -1, :])  # Select last output
+        return x
 
-         # Define the layers of the LSTM model
-        self.lstm = nn.LSTM(self.board_size*self.board_size, self.hidden_dim,batch_first=True)
-        
-        #1st option: using hidden states
-        # self.hidden2output = nn.Linear(self.hidden_dim*2, self.board_size*self.board_size)
-        
-        #2nd option: using output seauence
-        self.hidden2output = nn.Linear(self.hidden_dim, self.board_size*self.board_size)
-        
-        self.dropout = nn.Dropout(p=0.1)
-
-    def forward(self, seq):
-        """
-        Forward pass of the LSTM model.
-
-        Parameters:
-        - seq (torch.Tensor): A series of borad states (history) as Input sequence.
-
-        Returns:
-        - torch.Tensor: Output probabilities after applying softmax.
-        """
-        seq=np.squeeze(seq)
-        if len(seq.shape)>3:
-            seq=torch.flatten(seq, start_dim=2)
-        else:
-            seq=torch.flatten(seq, start_dim=1)
-
-        lstm_out, (hn, cn) = self.lstm(seq)
-        
-        #1st option: using hidden states as below
-        # outp = self.hidden2output(torch.cat((hn,cn),-1))
-        
-        #2nd option: using output sequence as below 
-        #(lstm_out[:,-1,:] pass only last vector of output sequence)
-        if len(seq.shape)>2: # to manage the batch of sample
-            # Training phase where input is batch of seq
-            outp = self.hidden2output(lstm_out[:,-1,:])
-            outp = F.softmax(outp, dim=1).squeeze()
-        else:
-            # Prediction phase where input is a single seq
-            outp = self.hidden2output(lstm_out[-1,:])
-            outp = F.softmax(outp).squeeze()
-        
-        return outp
     
     def train_all(self, train, dev, num_epoch, device, optimizer):
         if not os.path.exists(f"{self.path_save}"):
