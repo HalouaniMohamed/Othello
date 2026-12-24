@@ -1,18 +1,32 @@
-# DeepLearning2PlayOthello
+# Neural networks that play Othello
 
+Two neural networks learn to choose the next Othello move from recorded games: a simple network (MLP) that sees the board, and an LSTM that sees the last five boards.
 
-This package contains files as follows:
+A deep learning course project. The course supplied the starter code: the game rules, the match script and the training scripts. The networks are in `networks_00000.py`.
 
-game.py : This code is used for playing Othello game between two models. The game would be run two times with different colors for each player (different starting player) and it generates a GIF file as the log of each game.
+## Files
 
-training_[x].py : this code is provided as an example of dataset loader and training a model.
- 
-networks_[your_student_number].py : This file contains your networks. You can define and compare several models with different class name in this file. You should change the name of this files to your student number, which is unique.
+| File | Use |
+|---|---|
+| `networks_00000.py` | The two networks |
+| `training_MLP.py`, `training_LSTM.py` | Training |
+| `game.py` | A match between two saved models, saved as a GIF |
+| `utile.py` | Game rules |
+| `save_models_MLP/`, `save_models_LSTM/` | Saved models |
+| `games/` | Two recorded matches |
 
-utils.py	: this file contains functions that will be used as the rule and different steps of games.
+![A match between two models](games/game_0.gif)
 
+## Run it
 
-To prepare all dependencies, it is needed to install all packages in requirement by:
-	pip install -r requirements.txt
-Or
-	pip install scikit-learn pandas tabulate matplotlib h5py scipy tqdm torch torchvision
+```bash
+pip install -r requirements.txt
+python training_MLP.py
+```
+
+The training needs the course dataset in `../dataset/`, which is not in this repository.
+
+## Known limits
+
+- The MLP has no activation function between its layers, so it can learn only linear relations. The next step is to add ReLU and train again.
+- The accuracy of the models was not recorded.
