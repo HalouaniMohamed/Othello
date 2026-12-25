@@ -1,6 +1,8 @@
 # Neural networks that play Othello
 
-Four small PyTorch networks that choose an Othello move by copying games of human players. A deep learning course project (ENSIM), improved later.
+[![CI](../../actions/workflows/ci.yml/badge.svg)](../../actions/workflows/ci.yml)
+
+Four small PyTorch networks learned to play Othello by copying human players. The project shows how to measure them, and how one wrong sign made them play for the opponent.
 
 ![A match between two of the networks](docs/match.gif)
 
@@ -40,7 +42,12 @@ python -m othello mlp_v2 random      # one match, saved as games/match.gif
 python -m othello.evaluate           # the results above, about 5 minutes
 ```
 
-For the tests: `pip install -r requirements-dev.txt`, then `pytest`.
+## Test it
+
+```bash
+pip install -r requirements-dev.txt
+pytest
+```
 
 ## Train
 
@@ -50,7 +57,7 @@ python -m othello.train mlp_v2 --dataset path/to/dataset
 
 The dataset (8,399 games from eOthello, as HDF5 files) came from the course and is not in this repository. `data/` lists the games used for training, development and test. The training code is tested on small files with the same format.
 
-## Code
+## How it works
 
 | File | Use |
 |---|---|
@@ -61,10 +68,12 @@ The dataset (8,399 games from eOthello, as HDF5 files) came from the course and 
 | `othello/dataset.py`, `train.py` | Reading the games, training |
 | `models/` | Weights of the last saved model of each version |
 
-The course supplied the assignment, the game rules, and the first training and match scripts.
-
 ## Limits
 
 - The saved networks were trained with the first code. That code had two more faults: a softmax applied twice (`v1` only), and training batches always in the same order. The new training code fixes them, but the networks have not been trained again, because the dataset is missing.
 - The sign bug suggests that the first code also mixed up the winner and the loser when it chose which moves to copy. This cannot be confirmed without the dataset. The new code reads the colours from the first move of each game.
 - The accuracy on the test games is unknown, for the same reason.
+
+## Credits
+
+Deep learning course of Meysam Shamsi, ENSIM, 2022-2023. The course supplied the [assignment](docs/course-assignment.pdf), the game rules, the dataset, and the first training and match scripts.
