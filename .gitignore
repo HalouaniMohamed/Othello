@@ -1,1 +1,7 @@
 __pycache__/
+.venv/
+.pytest_cache/
+.ruff_cache/
+dataset/
+games/
+models/new/
