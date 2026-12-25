@@ -25,7 +25,7 @@ Four small PyTorch networks learned to play Othello by copying human players. Th
 
 On each turn, the network must see the board from its own side. The networks were trained with -1 for "my tile", but the match script gave them +1 for "my tile". They were playing for the opponent. The code had no error message, only weak play.
 
-I found it with one question: how often is the network's first choice a legal move? For `mlp_v2` the answer was 16 %, much too low for a trained network.
+One question showed it: how often is the network's first choice a legal move? For `mlp_v2` the answer was 16 %, much too low for a trained network.
 
 | `mlp_v2` | Wrong sign | Right sign |
 |---|---|---|
@@ -77,3 +77,5 @@ The dataset (8,399 games from eOthello, as HDF5 files) came from the course and 
 ## Credits
 
 Deep learning course of Meysam Shamsi, ENSIM, 2022-2023. The course supplied the [assignment](docs/course-assignment.pdf), the game rules, the dataset, and the first training and match scripts.
+
+Reworked in December 2026 with the help of Claude. The commits show it.
