@@ -78,4 +78,4 @@ The dataset (8,399 games from eOthello, as HDF5 files) came from the course and 
 
 Deep learning course of Meysam Shamsi, ENSIM, 2022-2023. The course supplied the [assignment](docs/course-assignment.pdf), the game rules, the dataset, and the first training and match scripts.
 
-Reworked in December 2026 with the help of Claude. The commits show it.
+Reworked in December 2026.
